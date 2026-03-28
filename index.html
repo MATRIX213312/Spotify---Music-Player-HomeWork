@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Spotify</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.09);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .liquid-glass {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.06));
+            backdrop-filter: blur(32px);
+        }
+
+        .album-art {
+            transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.5);
+        }
+
+        .playing .album-art {
+            animation: rotate 25s linear infinite;
+        }
+
+        @keyframes rotate {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .tab-active {
+            color: #10b981;
+            position: relative;
+        }
+
+        .tab-active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 5px;
+            height: 5px;
+            background: #10b981;
+            border-radius: 50%;
+        }
+
+        .track-item {
+            transition: all 0.2s ease;
+        }
+    </style>
+</head>
+
+<body class="bg-zinc-950 text-white min-h-screen pb-20">
+
+    <!-- Main Content -->
+    <div class="max-w-md mx-auto bg-zinc-950 min-h-screen">
+
+        <!-- Top Bar -->
+        <div class="glass sticky top-0 z-50 p-4 flex items-center justify-between border-b border-white/10">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-emerald-500 rounded-2xl flex items-center justify-center text-xl">♪</div>
+                <span class="font-bold text-xl">Liquid Spotify</span>
+            </div>
+            <div class="text-sm font-medium">Made by Muhammad</div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="p-4" style="padding-bottom: 100px;">
+
+            <!-- HOME -->
+            <div id="home-tab">
+                <h1 class="text-3xl font-bold mb-6">Привет, Muhammad 👋</h1>
+
+                <h2 class="text-xl font-semibold mb-4">Jump back in</h2>
+                <div id="jump-back" class="grid grid-cols-2 gap-4">
+                    <!-- заполняется JS -->
+                </div>
+            </div>
+
+            <!-- SEARCH -->
+            <div id="search-tab" class="hidden">
+                <div class="glass rounded-3xl p-4 mb-6 flex items-center gap-3">
+                    <i class="fa-solid fa-magnifying-glass text-xl text-zinc-400"></i>
+                    <input id="search-input" type="text" onkeyup="searchTracks()" placeholder="Что хочешь послушать?"
+                        class="bg-transparent flex-1 outline-none text-base">
+                </div>
+                <div id="search-results" class="space-y-2"></div>
+            </div>
+
+            <!-- LIBRARY -->
+            <div id="library-tab" class="hidden">
+                <h2 class="text-2xl font-bold mb-6">Твоя библиотека</h2>
+                <div id="library-list" class="space-y-3"></div>
+            </div>
+
+            <!-- LIKED -->
+            <div id="liked-tab" class="hidden">
+                <h2 class="text-2xl font-bold mb-6 flex items-center gap-3">
+                    <i class="fa-solid fa-heart text-red-500"></i> Избранное
+                </h2>
+                <div id="liked-list" class="space-y-3"></div>
+                <div id="liked-empty" class="hidden text-center py-16 text-zinc-500">
+                    Здесь будут твои любимые треки ❤️
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mini Player (видно всегда снизу) -->
+    <div onclick="openFullPlayer()" id="mini-player"
+        class="fixed bottom-16 left-1/2 -translate-x-1/2 max-w-md w-full glass mx-auto rounded-3xl p-3 flex items-center gap-3 z-50 shadow-2xl">
+        <img id="mini-cover" src="https://picsum.photos/id/1015/600/600" class="w-14 h-14 rounded-2xl object-cover">
+        <div class="flex-1 min-w-0">
+            <p id="mini-title" class="font-medium text-sm truncate">If Looks Could Kill</p>
+            <p id="mini-artist" class="text-xs text-zinc-400 truncate">Destroy Lonely</p>
+        </div>
+        <button onclick="event.stopImmediatePropagation(); togglePlay()"
+            class="w-10 h-10 bg-emerald-500 rounded-2xl flex items-center justify-center text-black">
+            <i id="mini-play-icon" class="fa-solid fa-play text-lg"></i>
+        </button>
+    </div>
+
+    <!-- Full Player (открывается на весь экран) -->
+    <div id="full-player" class="hidden fixed inset-0 bg-zinc-950 z-[100] flex flex-col">
+
+        <!-- Header -->
+        <div class="p-4 flex justify-between items-center">
+            <button onclick="closeFullPlayer()" class="text-2xl">↓</button>
+            <div class="font-medium">Now Playing</div>
+            <div></div>
+        </div>
+
+        <div class="flex-1 flex flex-col items-center justify-center px-6">
+            <div class="relative">
+                <img id="full-album-art" src="https://picsum.photos/id/1015/600/600"
+                    class="album-art w-80 h-80 rounded-3xl object-cover">
+                <div class="absolute inset-0 rounded-3xl liquid-glass"></div>
+            </div>
+
+            <div class="text-center mt-10 w-full">
+                <h2 id="full-title" class="text-2xl font-bold">If Looks Could Kill</h2>
+                <p id="full-artist" class="text-zinc-400 mt-1 text-lg">Destroy Lonely</p>
+            </div>
+
+            <!-- Progress -->
+            <div class="w-full mt-12">
+                <div id="full-progress-container" class="h-1.5 bg-white/20 rounded-full relative cursor-pointer">
+                    <div id="full-progress" class="h-full bg-emerald-500 rounded-full w-0"></div>
+                </div>
+                <div class="flex justify-between text-xs text-zinc-400 mt-3">
+                    <span id="full-current-time">0:00</span>
+                    <span id="full-duration">0:00</span>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex items-center justify-center gap-8 mt-10">
+                <button onclick="prevSong()" class="text-4xl text-zinc-400"><i
+                        class="fa-solid fa-backward-step"></i></button>
+
+                <button onclick="togglePlay()" id="full-play-btn"
+                    class="w-20 h-20 bg-white text-black rounded-3xl flex items-center justify-center text-5xl shadow-xl">
+                    <i id="full-play-icon" class="fa-solid fa-play"></i>
+                </button>
+
+                <button onclick="nextSong()" class="text-4xl text-zinc-400"><i
+                        class="fa-solid fa-forward-step"></i></button>
+            </div>
+
+            <!-- Like -->
+            <button onclick="toggleLikeCurrent()" class="mt-8 flex items-center gap-2 text-zinc-400 hover:text-red-500">
+                <i id="full-heart" class="fa-solid fa-heart text-3xl"></i>
+            </button>
+        </div>
+
+        <!-- Bottom Bar in Full Player -->
+        <div class="p-6">
+            <label class="glass rounded-3xl p-4 flex items-center justify-center gap-3 cursor-pointer text-sm">
+                <i class="fa-solid fa-upload"></i>
+                <span>Загрузить свой трек</span>
+                <input type="file" id="file-input" accept="audio/mpeg,audio/mp3" class="hidden">
+            </label>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto glass border-t border-white/10">
+        <div class="flex justify-around py-3 text-xs">
+            <button onclick="switchTab(0)" class="tab-active flex flex-col items-center gap-1" id="nav-home">
+                <i class="fa-solid fa-house text-2xl"></i>
+                <span>Home</span>
+            </button>
+            <button onclick="switchTab(1)" class="flex flex-col items-center gap-1 text-zinc-400" id="nav-search">
+                <i class="fa-solid fa-magnifying-glass text-2xl"></i>
+                <span>Search</span>
+            </button>
+            <button onclick="switchTab(2)" class="flex flex-col items-center gap-1 text-zinc-400" id="nav-library">
+                <i class="fa-solid fa-book text-2xl"></i>
+                <span>Library</span>
+            </button>
+            <button onclick="switchTab(3)" class="flex flex-col items-center gap-1 text-zinc-400" id="nav-liked">
+                <i class="fa-solid fa-heart text-2xl"></i>
+                <span>Liked</span>
+            </button>
+        </div>
+    </div>
+
+    <audio id="audio-player"></audio>
+
+    <script>
+        // === ДАННЫЕ (все песни загружены сразу) ===
+        let playlist = [
+            { id: 1, title: "If Looks Could Kill", artist: "Destroy Lonely", cover: "https://picsum.photos/id/1015/600/600", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3", liked: false },
+            { id: 2, title: "HARDSTONE PSYCHO", artist: "Don Toliver", cover: "https://picsum.photos/id/237/600/600", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3", liked: false },
+            { id: 3, title: "UTOPIA", artist: "Travis Scott", cover: "https://picsum.photos/id/870/600/600", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3", liked: false },
+            { id: 4, title: "Lose Yourself", artist: "Eminem", cover: "https://picsum.photos/id/201/600/600", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3", liked: false },
+            { id: 5, title: "Blinding Lights", artist: "The Weeknd", cover: "https://picsum.photos/id/1016/600/600", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3", liked: false },
+            { id: 6, title: "Water", artist: "Tyla", cover: "https://picsum.photos/id/133/600/600", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3", liked: false },
+            { id: 7, title: "Not Like Us", artist: "Kendrick Lamar", cover: "https://picsum.photos/id/201/600/600", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3", liked: false },
+            { id: 8, title: "Espresso", artist: "Sabrina Carpenter", cover: "https://picsum.photos/id/180/600/600", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3", liked: false }
+        ];
+
+        let currentIndex = 0;
+        let isPlaying = false;
+        let likedTracks = [];
+        let allTracks = [...playlist];
+        let history = [];
+
+        const audio = document.getElementById('audio-player');
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        function loadSong(index) {
+            currentIndex = index % playlist.length;
+            const song = playlist[currentIndex];
+
+            audio.src = song.url;
+            document.getElementById('full-title').textContent = song.title;
+            document.getElementById('full-artist').textContent = song.artist;
+            document.getElementById('mini-title').textContent = song.title;
+            document.getElementById('mini-artist').textContent = song.artist;
+            document.getElementById('full-album-art').src = song.cover;
+            document.getElementById('mini-cover').src = song.cover;
+
+            updateLikeButton();
+            audio.load();
+        }
+
+        function togglePlay() {
+            if (!audio.src) return;
+            if (isPlaying) {
+                audio.pause();
+                document.getElementById('mini-play-icon').classList.replace('fa-pause', 'fa-play');
+                document.getElementById('full-play-icon').classList.replace('fa-pause', 'fa-play');
+            } else {
+                audio.play();
+                document.getElementById('mini-play-icon').classList.replace('fa-play', 'fa-pause');
+                document.getElementById('full-play-icon').classList.replace('fa-play', 'fa-pause');
+            }
+            isPlaying = !isPlaying;
+        }
+
+        function nextSong() { loadSong(currentIndex + 1); if (isPlaying) audio.play(); }
+        function prevSong() { loadSong(currentIndex - 1); if (isPlaying) audio.play(); }
+
+        function updateLikeButton() {
+            const song = playlist[currentIndex];
+            const isLiked = likedTracks.some(t => t.id === song.id);
+            document.getElementById('full-heart').classList.toggle('text-red-500', isLiked);
+        }
+
+        function toggleLikeCurrent() {
+            const song = playlist[currentIndex];
+            const index = likedTracks.findIndex(t => t.id === song.id);
+            if (index > -1) likedTracks.splice(index, 1);
+            else likedTracks.push({ ...song });
+
+            updateLikeButton();
+            renderLikedTracks();
+        }
+
+        function addToJumpBack(song) {
+            if (history.some(h => h.id === song.id)) return;
+            history.unshift(song);
+            if (history.length > 8) history.pop();
+
+            const div = document.createElement('div');
+            div.className = "bg-zinc-900/70 rounded-3xl p-3 flex gap-3 cursor-pointer active:scale-95 transition";
+            div.innerHTML = `
+        <img src="${song.cover}" class="w-16 h-16 rounded-2xl object-cover">
+        <div class="flex-1">
+          <p class="font-medium text-sm">${song.title}</p>
+          <p class="text-xs text-zinc-400">${song.artist}</p>
+        </div>
+      `;
+            div.onclick = () => {
+                playlist.unshift(song);
+                loadSong(0);
+                openFullPlayer();
+            };
+            document.getElementById('jump-back').appendChild(div);
+        }
+
+        function createTrackElement(song) {
+            const div = document.createElement('div');
+            div.className = `flex items-center gap-4 p-4 glass rounded-3xl cursor-pointer active:scale-95 transition track-item`;
+            div.innerHTML = `
+        <img src="${song.cover}" class="w-14 h-14 rounded-2xl object-cover">
+        <div class="flex-1">
+          <p class="font-medium">${song.title}</p>
+          <p class="text-sm text-zinc-400">${song.artist}</p>
+        </div>
+        <button onclick="event.stopImmediatePropagation(); toggleLike(${JSON.stringify(song).replace(/"/g, '&quot;')});" 
+          class="text-2xl px-2 ${likedTracks.some(t => t.id === song.id) ? 'text-red-500' : 'text-zinc-400'}">
+          <i class="fa-solid fa-heart"></i>
+        </button>
+      `;
+            div.onclick = () => {
+                playlist.unshift(song);
+                loadSong(0);
+                openFullPlayer();
+            };
+            return div;
+        }
+
+        function renderLibrary() {
+            const container = document.getElementById('library-list');
+            container.innerHTML = '';
+            allTracks.forEach(song => container.appendChild(createTrackElement(song)));
+        }
+
+        function renderLikedTracks() {
+            const container = document.getElementById('liked-list');
+            const empty = document.getElementById('liked-empty');
+            container.innerHTML = '';
+
+            if (likedTracks.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            likedTracks.forEach(song => container.appendChild(createTrackElement(song)));
+        }
+
+        function searchTracks() {
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            const container = document.getElementById('search-results');
+            container.innerHTML = '';
+
+            if (!query) return;
+
+            const results = allTracks.filter(s =>
+                s.title.toLowerCase().includes(query) || s.artist.toLowerCase().includes(query)
+            );
+
+            results.forEach(song => container.appendChild(createTrackElement(song)));
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('#home-tab, #search-tab, #library-tab, #liked-tab').forEach(el => el.classList.add('hidden'));
+            document.getElementById(['home-tab', 'search-tab', 'library-tab', 'liked-tab'][tab]).classList.remove('hidden');
+
+            document.querySelectorAll('#nav-home, #nav-search, #nav-library, #nav-liked').forEach((el, i) => {
+                el.classList.toggle('tab-active', i === tab);
+                if (i !== tab) el.classList.add('text-zinc-400');
+            });
+
+            if (tab === 2) renderLibrary();
+            if (tab === 3) renderLikedTracks();
+        }
+
+        function openFullPlayer() {
+            document.getElementById('full-player').classList.remove('hidden');
+            document.getElementById('mini-player').classList.add('hidden');
+        }
+
+        function closeFullPlayer() {
+            document.getElementById('full-player').classList.add('hidden');
+            document.getElementById('mini-player').classList.remove('hidden');
+        }
+
+        // Инициализация
+        window.onload = () => {
+            loadSong(0);
+            audio.volume = 0.85;
+
+            // Добавляем все треки в Jump back in
+            playlist.forEach(song => addToJumpBack(song));
+
+            renderLibrary();
+            switchTab(0);
+
+            // Прогресс
+            audio.addEventListener('timeupdate', () => {
+                if (!audio.duration) return;
+                const percent = (audio.currentTime / audio.duration) * 100;
+                document.getElementById('full-progress').style.width = percent + '%';
+                document.getElementById('full-current-time').textContent = formatTime(audio.currentTime);
+                document.getElementById('full-duration').textContent = formatTime(audio.duration);
+            });
+
+            document.getElementById('full-progress-container').addEventListener('click', (e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
+            });
+
+            audio.addEventListener('ended', nextSong);
+
+            // Загрузка файла
+            document.getElementById('file-input').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const url = URL.createObjectURL(file);
+
+                jsmediatags.read(file, {
+                    onSuccess: (tag) => {
+                        const newSong = {
+                            id: Date.now(),
+                            title: tag.tags.title || file.name.replace(/\.[^/.]+$/, ""),
+                            artist: tag.tags.artist || "Неизвестный",
+                            cover: "https://picsum.photos/id/1015/600/600",
+                            url: url,
+                            liked: false
+                        };
+                        allTracks.unshift(newSong);
+                        playlist.unshift(newSong);
+                        addToJumpBack(newSong);
+                        loadSong(0);
+                        openFullPlayer();
+                        audio.play();
+                        isPlaying = true;
+                    }
+                });
+            });
+        };
+    </script>
+</body>
+
+</html>
